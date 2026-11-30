@@ -11,6 +11,17 @@ modelo_ia = genai.GenerativeModel('gemini-2.5-flash')
 
 st.set_page_config(page_title="ATS Pumas CU", page_icon="🏈", layout="wide")
 
+AVISO_PRIVACIDAD = """
+**AVISO DE PRIVACIDAD INTEGRAL - ATS PUMAS CU**
+
+1. **Responsable del tratamiento:** El área de Psicología Deportiva (ATS Pumas CU) es responsable del uso y protección de sus datos personales.
+2. **Datos que recabamos:** Datos de identificación (nombre completo, correo electrónico) y **datos personales sensibles** relacionados con su estado emocional, respuestas a pruebas psicométricas (POMS, ACSI-28, IPED, GEQ, CPRD), evolución psicológica y motivos de consulta.
+3. **Finalidad:** La información se utiliza exclusivamente para la evaluación, seguimiento psicológico deportivo, optimización del rendimiento atlético y gestión de citas con el staff autorizado.
+4. **Uso de Inteligencia Artificial (IA):** Para agilizar el análisis psicométrico, sus puntuaciones y respuestas son procesadas de forma automatizada mediante modelos de Inteligencia Artificial (Google Gemini API). Estos reportes son estrictamente orientativos, pueden contener imprecisiones y **siempre son supervisados y validados por un psicólogo deportivo especialista**.
+5. **Confidencialidad y Resguardo:** Sus datos se almacenan en servidores seguros (Supabase) y solo son accesibles para usted y el staff psicológico autorizado. No se comparten con entrenadores ni terceros sin su consentimiento expreso, salvo casos de riesgo clínico inminente.
+6. **Derechos ARCO:** Usted tiene derecho a Acceder, Rectificar, Cancelar u Oponerse al tratamiento de sus datos, así como a solicitar la eliminación total de su expediente, comunicándose directamente con el staff de psicología deportiva.
+"""
+
 if "usuario" not in st.session_state:
     st.session_state.usuario = None
 
@@ -50,7 +61,6 @@ RESULTADOS:
 INSTRUCCIÓN CRÍTICA: Escribe un perfil psicológico MUY CONCRETO, DIRECTO y BREVE para el psicólogo a cargo. NO uses introducciones largas ni texto laborioso. Ve directo al grano usando viñetas (bullet points) para destacar los hallazgos principales de los puntajes y finaliza con 2 recomendaciones prácticas y claras."""
         respuesta = modelo_ia.generate_content(prompt)
         
-        # Inyección automática del disclaimer legal y clínico
         disclaimer = "\n\n---\n⚠️ *Aviso: Este perfil ha sido generado por Inteligencia Artificial como herramienta de asistencia. Puede contener errores o imprecisiones. Su uso es estrictamente orientativo y debe ser validado e interpretado por un psicólogo especialista.*"
         
         return respuesta.text + disclaimer
@@ -76,7 +86,6 @@ Escribe el reporte MUY CONCRETO y DIRECTO en viñetas con esta estructura exacta
 4. 🎯 Pronóstico y Recomendación Estratégica."""
         respuesta = modelo_ia.generate_content(prompt)
         
-        # Inyección automática del disclaimer para reportes cruzados
         disclaimer = "\n\n---\n⚠️ *Aviso: Este reporte cruzado ha sido generado por Inteligencia Artificial. Su análisis matemático y correlacional puede contener imprecisiones. El diagnóstico final y las decisiones de intervención deben ser establecidas exclusivamente por el staff psicológico a cargo.*"
         
         return respuesta.text + disclaimer
@@ -98,8 +107,19 @@ if st.session_state.usuario is None:
         nombre_reg = st.text_input("Nombre Completo")
         correo_reg = st.text_input("Correo", key="reg_correo")
         pass_reg = st.text_input("Contraseña", type="password", key="reg_pass")
+        
+        with st.expander("📄 Leer Aviso de Privacidad y Uso de IA"):
+            st.markdown(AVISO_PRIVACIDAD)
+            
+        acepto_privacidad = st.checkbox("He leído y acepto el Aviso de Privacidad, el manejo de mis datos sensibles y el uso asistido de Inteligencia Artificial.")
+        
         if st.button("Crear Cuenta"):
-            registrar(correo_reg, pass_reg, nombre_reg)
+            if not nombre_reg.strip() or not correo_reg.strip() or not pass_reg.strip():
+                st.warning("Por favor completa todos los campos.")
+            elif not acepto_privacidad:
+                st.warning("Debes aceptar el Aviso de Privacidad para poder registrarte.")
+            else:
+                registrar(correo_reg, pass_reg, nombre_reg)
 
 else:
     res_user = supabase.table("usuarios").select("*").eq("id", st.session_state.usuario["id"]).execute()
@@ -113,6 +133,10 @@ else:
     if st.sidebar.button("Cerrar Sesión"):
         st.session_state.usuario = None
         st.rerun()
+        
+    st.sidebar.markdown("---")
+    with st.sidebar.expander("🔒 Aviso de Privacidad"):
+        st.markdown(AVISO_PRIVACIDAD)
 
     def marcar_prueba_completada(prueba_hecha):
         asignadas_str = usuario_actual.get("pruebas_desbloqueadas", "Ninguna")
